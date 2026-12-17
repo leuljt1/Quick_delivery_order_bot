@@ -79,3 +79,38 @@ def is_from_customer(message):
     return connection["user"]["id"] == COMPANY_ACCOUNT_ID  # ignore strangers
 
 
+def handle(update):
+    if "message" in update:  # send /id to see the ID numbers
+        message = update["message"]
+        if message.get("text", "").startswith(("/id", "/start")):
+            api("sendMessage", chat_id=message["chat"]["id"],
+                text=f"This chat's ID: {message['chat']['id']}\nYour ID: {message['from']['id']}")
+        return
+    for key, title in (("business_message", ""),
+                       ("edited_business_message", "✏️ EDITED MESSAGE")):
+        if key in update and OPERATORS_GROUP_ID and is_from_customer(update[key]):
+            forward_to_operators(update[key], title)
+
+
+def main():
+    if not BOT_TOKEN:
+        raise SystemExit("BOT_TOKEN is missing. Add it to the .env file.")
+    print("Bot is running. Press Ctrl+C to stop.")
+    offset = 0
+    while True:
+        try:
+            updates = api("getUpdates", offset=offset, timeout=50, allowed_updates=[
+                "message", "business_message", "edited_business_message"])
+            for update in updates:
+                offset = update["update_id"] + 1
+                try:
+                    handle(update)
+                except Exception as error:  # one bad message must not block the rest
+                    print("Could not copy a message:", error)
+        except Exception as error:  # internet problem
+            print("Error:", error)
+            time.sleep(5)
+
+
+if __name__ == "__main__":
+    main()
