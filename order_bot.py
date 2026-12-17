@@ -57,3 +57,25 @@ def describe(message, title):
     return "\n".join(lines)
 
 
+def forward_to_operators(message, title):
+    send(describe(message, title))
+    for kind in MEDIA:
+        if kind in message:
+            item = message[kind][-1] if kind == "photo" else message[kind]
+            method = "send" + "".join(word.capitalize() for word in kind.split("_"))
+            api(method, chat_id=OPERATORS_GROUP_ID, **{kind: item["file_id"]})
+            break
+
+
+def is_from_customer(message):
+    customer_id = message["chat"]["id"]
+    sender = message.get("from", {})
+    if sender.get("id") != customer_id or sender.get("is_bot"):
+        return False  # our own reply, or another bot
+    if customer_id in (777000, COMPANY_ACCOUNT_ID):
+        return False  # Telegram login codes and Saved Messages
+    connection = api("getBusinessConnection",
+                     business_connection_id=message["business_connection_id"])
+    return connection["user"]["id"] == COMPANY_ACCOUNT_ID  # ignore strangers
+
+
