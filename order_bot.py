@@ -36,3 +36,24 @@ def send(text):
         api("sendMessage", chat_id=OPERATORS_GROUP_ID, text=text[start:start + 4000])
 
 
+def describe(message, title):
+    """Name and username of the sender, followed by the message."""
+    user = message["from"]
+    contact = message.get("contact")
+    location = message.get("location")
+    name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
+    lines = [f"Name: {name}",
+             f"Username: @{user['username']}" if user.get("username") else "Username: none"]
+    if title:
+        lines.insert(0, title)
+    body = message.get("text") or message.get("caption")
+    if body:
+        lines += ["", body]
+    if contact:  # a contact or location the customer sent as the message
+        lines += ["", f"{contact.get('first_name', '')} {contact['phone_number']}"]
+    if location:
+        lines += ["", "https://maps.google.com/?q="
+                  f"{location['latitude']},{location['longitude']}"]
+    return "\n".join(lines)
+
+
