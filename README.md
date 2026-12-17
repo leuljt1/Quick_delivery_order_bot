@@ -8,4 +8,3 @@ showing the sender's name and username.
 2. Copy `.env.example` to `.env` and fill in the values.
 3. `python order_bot.py`
 
-Never commit `.env`: it holds the bot token.
